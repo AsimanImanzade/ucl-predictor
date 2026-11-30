@@ -1,7 +1,7 @@
 {
   "season": "2026-27",
   "model": "elo-dc-v2.1",
-  "updatedAt": "2026-11-29T15:25:30Z",
+  "updatedAt": "2026-11-30T06:01:50Z",
   "liveId": "live",
   "snapshots": [
     {
@@ -50,7 +50,7 @@
       "id": "live",
       "label": "Live",
       "matchday": null,
-      "asOf": "2026-11-29T15:25:30Z",
+      "asOf": "2026-11-30T06:01:50Z",
       "file": "live.json"
     }
   ]
