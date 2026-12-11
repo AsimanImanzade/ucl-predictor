@@ -213,6 +213,39 @@ def test_unseen_team_lambda_in_range():
             assert 0.05 <= a <= 6.0 and 0.05 <= b <= 6.0
 
 
+
+def _stub_model(rates):
+    """Model stub whose lambdas() returns rates[(a, b, venue)], default (1.5, 1.0)."""
+    return SimpleNamespace(
+        as_of=AS_OF, rho=-0.05, coef_elo=0.1,
+        lambdas=lambda a, b, venue: rates.get((a, b, venue), (1.5, 1.0)),
+    )  # fmt: skip
+
+
+def test_build_lambdas_clips_extreme_rates(caplog):
+    import logging
+
+    # Live failure of 9-11 Dec 2026: home[barcelona][slovan] = 6.399 > 6.0
+    model = _stub_model({("x", "y", "home"): (6.399373617174165, 0.01)})
+    with caplog.at_level(logging.WARNING, logger="uclpred.export"):
+        lam = build_lambdas(model, ["x", "y"])
+    assert lam["home"][0][1] == [6.0, 0.05]
+    assert lam["neutral"][0][1] == [1.5, 1.0]
+    assert "clipped 2 lambda(s)" in caplog.text
+
+
+def test_build_lambdas_leaves_nan_for_validation():
+    model = _stub_model({("x", "y", "home"): (float("nan"), 1.0)})
+    lam = build_lambdas(model, ["x", "y"])
+    assert math.isnan(lam["home"][0][1][0])
+
+
+def test_validate_accepts_clipped_extreme_snapshot():
+    season, lam = _snapshot()
+    teams = lam["teams"]
+    model = _stub_model({(teams[0], teams[1], "home"): (6.4, 0.5)})
+    validate_snapshot(season, build_lambdas(model, teams))
+
 def test_warn_unrated_teams(caplog):
     import logging
 
