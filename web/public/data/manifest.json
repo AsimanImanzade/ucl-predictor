@@ -1,7 +1,7 @@
 {
   "season": "2026-27",
   "model": "elo-dc-v2.1",
-  "updatedAt": "2026-12-08T23:15:58Z",
+  "updatedAt": "2026-12-11T17:55:16Z",
   "liveId": "live",
   "snapshots": [
     {
@@ -47,10 +47,17 @@
       "file": "md05.json"
     },
     {
+      "id": "md06",
+      "label": "After matchday 6",
+      "matchday": 6,
+      "asOf": "2026-12-10T00:00:00Z",
+      "file": "md06.json"
+    },
+    {
       "id": "live",
       "label": "Live",
       "matchday": null,
-      "asOf": "2026-12-08T23:15:58Z",
+      "asOf": "2026-12-11T17:55:16Z",
       "file": "live.json"
     }
   ]
