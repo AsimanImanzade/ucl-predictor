@@ -11,6 +11,10 @@ from uclpred.ingest.football_data import PLAYED_STATUSES, normalize_fd_match
 
 log = logging.getLogger(__name__)
 
+# Goal-rate bounds for the exported matrices. A lopsided pairing (e.g. a top club
+# at home to a minnow) can extrapolate past the top bound; build_lambdas clips it
+# so one extreme cell cannot stop the live update. Non-finite values are not
+# clipped: validate_snapshot still rejects them.
 LAMBDA_MIN, LAMBDA_MAX = 0.05, 6.0
 
 
@@ -102,10 +106,21 @@ def build_lambdas(
     rating_sigma: float = 0.0,
     model_name: str = MODEL_NAME,
 ) -> dict:
+    clipped: list[str] = []
+
+    def bounded(v, a: str, b: str, venue: str) -> float:
+        v = float(v)
+        if math.isfinite(v) and not (LAMBDA_MIN <= v <= LAMBDA_MAX):
+            clipped.append(f"{venue} {a} v {b}: {v:.3f}")
+            return min(max(v, LAMBDA_MIN), LAMBDA_MAX)
+        return v
+
     def matrix(venue: str):
         return [
             [
-                None if a == b else [float(x) for x in model.lambdas(a, b, venue)]
+                None
+                if a == b
+                else [bounded(x, a, b, venue) for x in model.lambdas(a, b, venue)]
                 for b in team_ids
             ]
             for a in team_ids
@@ -121,6 +136,11 @@ def build_lambdas(
         "home": matrix("home"),
         "neutral": matrix("neutral"),
     }
+    if clipped:
+        log.warning(
+            "clipped %d lambda(s) to [%s, %s]: %s",
+            len(clipped), LAMBDA_MIN, LAMBDA_MAX, "; ".join(clipped),
+        )  # fmt: skip
     # Display only (dashboard Team page); the simulator ignores it. Unrated teams
     # get the mean rating, as in the model's own lambdas.
     ratings = getattr(model, "ratings", None)
